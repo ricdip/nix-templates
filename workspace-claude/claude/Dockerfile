@@ -75,9 +75,11 @@ RUN mkdir -p .claude-config && \
 
 # Add usable custom statusline script
 COPY statusline.sh /home/claude/.claude/statusline.sh
-RUN chmod +x /home/claude/.claude/statusline.sh
 
+# Switch to root user for chmod statusline script and handle entrypoint script
 USER root
+
+RUN chmod +x /home/claude/.claude/statusline.sh
 
 # Add entrypoint script
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
