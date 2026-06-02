@@ -23,13 +23,15 @@ claude/
 ```bash
 just build
 # or
-just build TZ=America/New_York
+just build America/New_York
 ```
 
-**2. Run Claude Code in the current project directory**
+**2. Run Claude Code in the current project directory** (pass the workspace subdirectory, defaults to current directory)
 
 ```bash
 just run
+# or
+just run subdirectory
 ```
 
 This mounts the current directory as `/workspace` inside the container. Three named Docker volumes are created automatically to persist state across runs:

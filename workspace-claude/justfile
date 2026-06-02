@@ -3,6 +3,7 @@ TAG := "latest"
 VOLUME_CLAUDE_STATE := "claude-state"
 VOLUME_CLAUDE_MEM_STATE := "claude-mem-state"
 VOLUME_CLAUDE_CONFIG := "claude-config"
+CURRENT_DIRECTORY := `pwd`
 
 # Show help message
 default:
@@ -18,11 +19,14 @@ volume:
     @docker volume inspect {{VOLUME_CLAUDE_MEM_STATE}} >/dev/null 2>&1 || docker volume create {{VOLUME_CLAUDE_MEM_STATE}}
     @docker volume inspect {{VOLUME_CLAUDE_CONFIG}} >/dev/null 2>&1 || docker volume create {{VOLUME_CLAUDE_CONFIG}}
 
-# Run containerized version of claude code (the current directory will be its workspace)
-run: volume
-    @echo "Entering workspace container..."
-    @echo "NOTE: the first run is slow: Docker seeds the empty volumes by copying files from the image layers"
-    @echo ""
+# Run the containerized version of Claude Code using the current directory as the workspace, or set WORKSPACE_ROOT_DIRECTORY to a different directory relative to the current directory
+run WORKSPACE_ROOT_DIRECTORY=".": volume
+    #!/usr/bin/env bash
+    export WORKSPACE_DIRECTORY="{{CURRENT_DIRECTORY}}/{{WORKSPACE_ROOT_DIRECTORY}}";
+    echo "Set workspace directory to $WORKSPACE_DIRECTORY"
+    echo "Entering workspace container..."
+    echo "NOTE: the first run is slow: Docker seeds the empty volumes by copying files from the image layers"
+    echo ""
     docker run -it --rm \
         -p 37777:37777 \
         -e CLAUDE_MEM_WORKER_HOST=0.0.0.0 \
@@ -30,7 +34,7 @@ run: volume
         -v {{VOLUME_CLAUDE_STATE}}:/home/claude/.claude \
         -v {{VOLUME_CLAUDE_MEM_STATE}}:/home/claude/.claude-mem \
         -v {{VOLUME_CLAUDE_CONFIG}}:/home/claude/.claude-config \
-        -v $(pwd):/workspace \
+        -v "$WORKSPACE_DIRECTORY:/workspace" \
         {{IMAGE}}:{{TAG}}
 
 # Remove claude code docker image
