@@ -9,6 +9,7 @@ justfile          # task runner commands (build, run, clean, purge)
 claude/
   Dockerfile      # Ubuntu 22.04 image with Claude Code, Node 24, uv, claude-mem
   entrypoint.sh   # UID/GID remapping so container files are owned by the host user
+  statusline.sh   # custom statusline script for Claude Code (requires configuration in `settings.json` in order to use it)
 ```
 
 ## Prerequisites

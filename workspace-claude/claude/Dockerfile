@@ -73,6 +73,10 @@ RUN mkdir -p .claude-config && \
     mv .claude.json .claude-config && \
     ln -s /home/claude/.claude-config/.claude.json /home/claude/.claude.json
 
+# Add usable custom statusline script
+COPY statusline.sh /home/claude/.claude/statusline.sh
+RUN chmod +x /home/claude/.claude/statusline.sh
+
 USER root
 
 # Add entrypoint script
