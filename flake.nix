@@ -26,6 +26,7 @@
         }
       );
       templates = {
+        ## development environments
         # nix flake init -t .#java
         java = {
           path = ./java;
@@ -75,6 +76,12 @@
         latex = {
           path = ./latex;
           description = "LaTex environment";
+        };
+        ## workspace environments
+        # nix flake init -t .#workspace-claude
+        workspace-claude = {
+          path = ./workspace-claude;
+          description = "Workspace directory initialization with everything needed to run Claude Code inside a Docker container";
         };
       };
     };

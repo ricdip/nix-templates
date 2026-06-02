@@ -1,0 +1,45 @@
+IMAGE := "workspace/claude-code"
+TAG := "latest"
+VOLUME_CLAUDE_STATE := "claude-state"
+VOLUME_CLAUDE_MEM_STATE := "claude-mem-state"
+VOLUME_CLAUDE_CONFIG := "claude-config"
+
+# Show help message
+default:
+    @just --list
+
+# Build a local docker image for claude code (TZ = timezone: default "Europe/Rome")
+build TZ="Europe/Rome":
+    docker build --build-arg TZ={{TZ}} -t {{IMAGE}}:{{TAG}} ./claude
+
+# Create claude code volumes used to persist state and configurations
+volume:
+    @docker volume inspect {{VOLUME_CLAUDE_STATE}} >/dev/null 2>&1 || docker volume create {{VOLUME_CLAUDE_STATE}}
+    @docker volume inspect {{VOLUME_CLAUDE_MEM_STATE}} >/dev/null 2>&1 || docker volume create {{VOLUME_CLAUDE_MEM_STATE}}
+    @docker volume inspect {{VOLUME_CLAUDE_CONFIG}} >/dev/null 2>&1 || docker volume create {{VOLUME_CLAUDE_CONFIG}}
+
+# Run containerized version of claude code (the current directory will be its workspace)
+run: volume
+    @echo "Entering workspace container..."
+    @echo "NOTE: the first run is slow: Docker seeds the empty volumes by copying files from the image layers"
+    @echo ""
+    docker run -it --rm \
+        -p 37777:37777 \
+        -e CLAUDE_MEM_WORKER_HOST=0.0.0.0 \
+        -e CLAUDE_MEM_WORKER_PORT=37777 \
+        -v {{VOLUME_CLAUDE_STATE}}:/home/claude/.claude \
+        -v {{VOLUME_CLAUDE_MEM_STATE}}:/home/claude/.claude-mem \
+        -v {{VOLUME_CLAUDE_CONFIG}}:/home/claude/.claude-config \
+        -v $(pwd):/workspace \
+        {{IMAGE}}:{{TAG}}
+
+# Remove claude code docker image
+clean:
+    docker rmi {{IMAGE}}:{{TAG}}
+
+# Delete claude code state
+purge:
+    docker volume rm {{VOLUME_CLAUDE_STATE}}
+    docker volume rm {{VOLUME_CLAUDE_MEM_STATE}}
+    docker volume rm {{VOLUME_CLAUDE_CONFIG}}
+

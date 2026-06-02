@@ -1,8 +1,8 @@
 # Nix Templates
 
-Collection of reusable **nix flake templates** for creating development environments.
+Collection of reusable **nix flake templates** for creating development environments and workspaces.
 
-## Available Templates
+## Available development templates
 
 * **java**: Java development environment (choosable JDK 8/17/21/25 + Maven)
 * **java-spring**: Java development environment with Spring Boot (choosable JDK 8/17/21/25 + Maven + Spring CLI)
@@ -14,6 +14,10 @@ Collection of reusable **nix flake templates** for creating development environm
 * **zig**: Zig development environment
 * **nodejs**: NodeJS development environment
 * **latex**: LaTex environment
+
+## Available workspace templates
+
+* **workspace-claude**: initialize a workspace directory that provides everything needed to run [Claude Code](https://claude.ai/code) inside a Docker container, mounting the current directory as the workspace
 
 ## Usage
 
