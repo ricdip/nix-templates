@@ -100,6 +100,11 @@
           path = ./workspace-claude;
           description = "Workspace directory initialization with everything needed to run Claude Code inside a Docker container";
         };
+        # nix flake init -t .#workspace-opencode
+        workspace-opencode = {
+          path = ./workspace-opencode;
+          description = "Workspace directory initialization with everything needed to run opencode inside a Docker container";
+        };
       };
     };
 }

@@ -1,0 +1,51 @@
+IMAGE := "workspace/opencode"
+TAG := "latest"
+CONTAINER_NAME := "opencode"
+VOLUME_OPENCODE_DATA := "opencode-data"
+VOLUME_OPENCODE_STATE := "opencode-state"
+VOLUME_OPENCODE_CONFIG := "opencode-config"
+CURRENT_DIRECTORY := `pwd`
+
+# Show help message
+default:
+    @just --list
+
+# Build a local docker image for opencode (TZ = timezone: default "Europe/Rome")
+build TZ="Europe/Rome":
+    docker build --build-arg TZ={{TZ}} -t {{IMAGE}}:{{TAG}} ./opencode
+
+# Create opencode volumes used to persist state and configurations
+volume:
+    @docker volume inspect {{VOLUME_OPENCODE_DATA}} >/dev/null 2>&1 || docker volume create {{VOLUME_OPENCODE_DATA}}
+    @docker volume inspect {{VOLUME_OPENCODE_STATE}} >/dev/null 2>&1 || docker volume create {{VOLUME_OPENCODE_STATE}}
+    @docker volume inspect {{VOLUME_OPENCODE_CONFIG}} >/dev/null 2>&1 || docker volume create {{VOLUME_OPENCODE_CONFIG}}
+
+# Run the containerized version of opencode using the current directory as the workspace, or set WORKSPACE_ROOT_DIRECTORY to a different directory relative to the current directory
+run WORKSPACE_ROOT_DIRECTORY=".": volume
+    #!/usr/bin/env bash
+    export WORKSPACE_DIRECTORY="{{CURRENT_DIRECTORY}}/{{WORKSPACE_ROOT_DIRECTORY}}";
+    echo "Set workspace directory to $WORKSPACE_DIRECTORY"
+    echo "Entering workspace container..."
+    echo "NOTE: the first run is slow: Docker seeds the empty volumes by copying files from the image layers"
+    echo ""
+    docker run -it --rm \
+        --name {{CONTAINER_NAME}} \
+        -v {{VOLUME_OPENCODE_DATA}}:/home/opencode/.local/share/opencode \
+        -v {{VOLUME_OPENCODE_STATE}}:/home/opencode/.local/state/opencode \
+        -v {{VOLUME_OPENCODE_CONFIG}}:/home/opencode/.config/opencode \
+        -v "$WORKSPACE_DIRECTORY:/workspace" \
+        {{IMAGE}}:{{TAG}}
+
+# Open a root shell in the running opencode container (useful to install system packages), or run a given command
+exec *COMMAND="bash":
+    docker exec -u root -it {{CONTAINER_NAME}} {{COMMAND}}
+
+# Remove opencode docker image
+clean:
+    docker rmi {{IMAGE}}:{{TAG}}
+
+# Delete opencode state
+purge:
+    docker volume rm {{VOLUME_OPENCODE_DATA}}
+    docker volume rm {{VOLUME_OPENCODE_STATE}}
+    docker volume rm {{VOLUME_OPENCODE_CONFIG}}

@@ -19,6 +19,7 @@ Collection of reusable **nix flake templates** for creating development environm
 ## Available workspace templates
 
 * **workspace-claude**: initialize a workspace directory that provides everything needed to run [Claude Code](https://claude.ai/code) inside a Docker container, mounting the current directory as the workspace
+* **workspace-opencode**: initialize a workspace directory that provides everything needed to run [opencode](https://opencode.ai) inside a Docker container, mounting the current directory as the workspace
 
 ## Usage
 
