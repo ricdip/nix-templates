@@ -5,7 +5,7 @@ This directory provides everything needed to run [Claude Code](https://claude.ai
 ## Contents
 
 ```
-justfile          # task runner commands (build, run, clean, purge)
+justfile          # task runner commands (build, run, exec, clean, purge)
 claude/
   Dockerfile      # Ubuntu 22.04 image with Claude Code, Node 24, uv, claude-mem
   entrypoint.sh   # UID/GID remapping so container files are owned by the host user
@@ -45,7 +45,20 @@ This mounts the current directory as `/workspace` inside the container. Three na
 
 The entrypoint remaps the container's `claude` user to match the host UID/GID, so all files written inside the container are owned by your host user.
 
-**3. Cleanup**
+**3. Install extra packages (optional)**
+
+Claude Code runs as the unprivileged `claude` user, so it cannot install system packages itself. While the container is running (`just run`), you can open a root shell from another terminal and install them yourself:
+
+```bash
+just exec                              # open a root shell in the container
+# or run a command directly
+just exec apt-get update
+just exec apt-get install -y <packages>
+```
+
+> **Note:** packages installed this way live in the container filesystem, which is discarded on exit (the container runs with `--rm`). For persistent tooling, add it to `claude/Dockerfile` instead.
+
+**4. Cleanup**
 
 ```bash
 just clean   # remove the Docker image

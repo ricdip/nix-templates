@@ -1,5 +1,6 @@
 IMAGE := "workspace/claude-code"
 TAG := "latest"
+CONTAINER_NAME := "claude-code"
 VOLUME_CLAUDE_STATE := "claude-state"
 VOLUME_CLAUDE_MEM_STATE := "claude-mem-state"
 VOLUME_CLAUDE_CONFIG := "claude-config"
@@ -28,6 +29,7 @@ run WORKSPACE_ROOT_DIRECTORY=".": volume
     echo "NOTE: the first run is slow: Docker seeds the empty volumes by copying files from the image layers"
     echo ""
     docker run -it --rm \
+        --name {{CONTAINER_NAME}} \
         -p 37777:37777 \
         -e CLAUDE_MEM_WORKER_HOST=0.0.0.0 \
         -e CLAUDE_MEM_WORKER_PORT=37777 \
@@ -36,6 +38,10 @@ run WORKSPACE_ROOT_DIRECTORY=".": volume
         -v {{VOLUME_CLAUDE_CONFIG}}:/home/claude/.claude-config \
         -v "$WORKSPACE_DIRECTORY:/workspace" \
         {{IMAGE}}:{{TAG}}
+
+# Open a root shell in the running claude code container (useful to install system packages), or run a given command
+exec *COMMAND="bash":
+    docker exec -u root -it {{CONTAINER_NAME}} {{COMMAND}}
 
 # Remove claude code docker image
 clean:
