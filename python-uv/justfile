@@ -1,0 +1,52 @@
+# Show help message
+default:
+    @just --list
+
+# Show uv verbose help message
+uv-help:
+    uv -v help
+
+# Initialize uv environment
+uv-init:
+    uv init
+
+# Install uv environment dependencies
+uv-install:
+    uv sync
+
+# Add a dependency to the uv environment (package example: requests)
+uv-add PACKAGE:
+    uv add {{PACKAGE}}
+
+# Run file with python from uv
+uv-python FILE:
+    uv run python {{FILE}}
+
+# Show uv managed python versions
+uv-python-list:
+    uv python list
+
+# Show uv environment info
+uv-venv-info:
+    uv pip list
+
+# Delete uv environment
+uv-venv-delete:
+    rm -rf .venv
+
+# Pin the Python version used by uv (version example: 3.12)
+uv-python-pin VERSION:
+    uv python pin {{VERSION}}
+
+# Create workspace
+create-workspace:
+    mkdir -p devshell
+    mv flake.nix devshell
+
+# Enter workspace
+enter-workspace:
+    nix develop ./devshell
+
+# Enter workspace specifying the Python version shell (shell example: py312)
+enter-workspace-with-version SHELL:
+    nix develop ./devshell#{{SHELL}}

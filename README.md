@@ -9,6 +9,7 @@ Collection of reusable **nix flake templates** for creating development environm
 * **system**: C/C++/NASM user-space development environment
 * **kernel**: C/C++/NASM kernel-space development environment
 * **python-poetry**: Python development environment with poetry
+* **python-uv**: Python development environment with uv
 * **go**: Go development environment
 * **rust**: Rust development environment
 * **zig**: Zig development environment
@@ -38,7 +39,11 @@ user@host:~$ nix develop
 Or specify a shell (if available in the nix template):
 
 ```bash
+# e.g. a specific JDK in the java template
 user@host:~$ nix develop .#jdk21
+
+# e.g. a specific Python in the python-uv template
+user@host:~$ nix develop .#py312
 ```
 
 Or create the workspace by using the `justfile` recipe `create-workspace`:

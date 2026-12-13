@@ -64,6 +64,11 @@
           path = ./python-poetry;
           description = "Python development environment with poetry";
         };
+        # nix flake init -t .#python-uv
+        python-uv = {
+          path = ./python-uv;
+          description = "Python development environment with uv";
+        };
         # nix flake init -t .#go
         go = {
           path = ./go;
