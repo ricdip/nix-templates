@@ -41,7 +41,7 @@ This mounts the current directory as `/workspace` inside the container. Three na
 |---|---|
 | `claude-state` | Claude Code session state (`~/.claude`) |
 | `claude-mem-state` | claude-mem memory (`~/.claude-mem`) |
-| `claude-config` | Authentication token (`~/.claude.json`) |
+| `claude-config` | Authentication token (`~/.claude-config`, where `~/.claude.json` is symlinked) |
 
 The entrypoint remaps the container's `claude` user to match the host UID/GID, so all files written inside the container are owned by your host user.
 

@@ -3,8 +3,6 @@ FROM ubuntu:22.04
 # Create a build-phase variable (can be passed with `docker build --build-arg TZ=Europe/Rome .`) with default UTC
 ARG TZ=UTC
 
-RUN echo $TZ
-
 # Create permanent variables in the image
 ENV TZ=$TZ
 ENV DEBIAN_FRONTEND=noninteractive

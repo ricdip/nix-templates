@@ -25,6 +25,18 @@
           mkJavaShell = import ./lib/java-base-shell.nix { inherit pkgs; };
         }
       );
+      # dev shell for working on this repo
+      devShells = forAllSystems (
+        system: pkgs: {
+          default = pkgs.mkShell {
+            packages = [
+              pkgs.fd # simple, fast and user-friendly alternative to find
+              pkgs.nixfmt-rfc-style # official formatter for Nix code
+              pkgs.just # handy way to save and run project-specific commands
+            ];
+          };
+        }
+      );
       templates = {
         ## development environments
         # nix flake init -t .#java
