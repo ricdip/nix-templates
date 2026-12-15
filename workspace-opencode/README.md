@@ -5,7 +5,7 @@ This directory provides everything needed to run [opencode](https://opencode.ai)
 ## Contents
 
 ```
-justfile          # task runner commands (build, run, exec, clean, purge)
+justfile          # task runner commands (build, run, exec, ollama, clean, purge)
 opencode/
   Dockerfile      # Ubuntu 22.04 image with opencode (v2), Node 24, uv
   entrypoint.sh   # UID/GID remapping so container files are owned by the host user
@@ -59,7 +59,53 @@ just exec apt-get install -y <packages>
 
 > **Note:** packages installed this way live in the container filesystem, which is discarded on exit (the container runs with `--rm`). For persistent tooling, add it to `opencode/Dockerfile` instead.
 
-**4. Cleanup**
+**4. Connect to a local Ollama (optional)**
+
+You can point opencode at a local [Ollama](https://ollama.com) instance. The key detail is networking: inside the container `localhost` is the container itself, so opencode must reach Ollama over a shared Docker network (or via the host gateway).
+
+Start an Ollama container and pull a model (defaults to `qwen2.5-coder:7b`):
+
+```bash
+just ollama
+# or a specific model
+just ollama llama3.1:8b
+```
+
+This creates a shared `ai-net` network and runs Ollama (listening on `0.0.0.0`) reachable as `http://ollama:11434`. Then launch opencode **on the same network**:
+
+```bash
+just run . ai-net
+```
+
+Finally, configure the provider once in `~/.config/opencode/opencode.json` inside the container (it persists in the `opencode-config` volume):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "ollama/qwen2.5-coder:7b",
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": {
+        "baseURL": "http://ollama:11434/v1"
+      },
+      "models": {
+        "qwen2.5-coder:7b": { "name": "Qwen2.5 Coder 7B" }
+      }
+    }
+  }
+}
+```
+
+Notes:
+
+- The trailing `/v1` is required (Ollama's OpenAI-compatible endpoint); no API key is needed.
+- The model name must match `ollama list` exactly (tag included), and it must support tool/function calling to use opencode's tools.
+- If Ollama runs **on the host** instead of a container, start Ollama with `OLLAMA_HOST=0.0.0.0` and set `baseURL` to `http://host.docker.internal:11434/v1`. Note that `just run` does not pass `--add-host`, so for this variant either run the container manually with `--add-host=host.docker.internal:host-gateway` (plus the same `-v` volume mounts as the `run` recipe) or add that flag to the `run` recipe in the `justfile`.
+- Stop Ollama with `just ollama-stop` (the model volume is kept).
+
+**5. Cleanup**
 
 ```bash
 just clean   # remove the Docker image

@@ -6,6 +6,13 @@ VOLUME_OPENCODE_STATE := "opencode-state"
 VOLUME_OPENCODE_CONFIG := "opencode-config"
 CURRENT_DIRECTORY := `pwd`
 
+# Optional local Ollama (see the `ollama` recipe)
+OLLAMA_IMAGE := "ollama/ollama"
+OLLAMA_CONTAINER := "ollama"
+OLLAMA_VOLUME := "ollama"
+OLLAMA_NETWORK := "ai-net"
+OLLAMA_PORT := "11434"
+
 # Show help message
 default:
     @just --list
@@ -20,21 +27,56 @@ volume:
     @docker volume inspect {{VOLUME_OPENCODE_STATE}} >/dev/null 2>&1 || docker volume create {{VOLUME_OPENCODE_STATE}}
     @docker volume inspect {{VOLUME_OPENCODE_CONFIG}} >/dev/null 2>&1 || docker volume create {{VOLUME_OPENCODE_CONFIG}}
 
-# Run the containerized version of opencode using the current directory as the workspace, or set WORKSPACE_ROOT_DIRECTORY to a different directory relative to the current directory
-run WORKSPACE_ROOT_DIRECTORY=".": volume
+# Run the containerized version of opencode using the current directory as the workspace (set WORKSPACE_ROOT_DIRECTORY for a subdirectory, and NETWORK to join a docker network, e.g. "ai-net" to reach ollama)
+run WORKSPACE_ROOT_DIRECTORY="." NETWORK="": volume
     #!/usr/bin/env bash
     export WORKSPACE_DIRECTORY="{{CURRENT_DIRECTORY}}/{{WORKSPACE_ROOT_DIRECTORY}}";
     echo "Set workspace directory to $WORKSPACE_DIRECTORY"
     echo "Entering workspace container..."
     echo "NOTE: the first run is slow: Docker seeds the empty volumes by copying files from the image layers"
     echo ""
+    NETWORK_ARG=""
+    if [ -n "{{NETWORK}}" ]; then
+        docker network inspect "{{NETWORK}}" >/dev/null 2>&1 || docker network create "{{NETWORK}}"
+        NETWORK_ARG="--network {{NETWORK}}"
+    fi
     docker run -it --rm \
         --name {{CONTAINER_NAME}} \
+        $NETWORK_ARG \
         -v {{VOLUME_OPENCODE_DATA}}:/home/opencode/.local/share/opencode \
         -v {{VOLUME_OPENCODE_STATE}}:/home/opencode/.local/state/opencode \
         -v {{VOLUME_OPENCODE_CONFIG}}:/home/opencode/.config/opencode \
         -v "$WORKSPACE_DIRECTORY:/workspace" \
         {{IMAGE}}:{{TAG}}
+
+# Start a local Ollama on a shared docker network so opencode can reach it at http://ollama:11434 (then launch opencode with: just run . ai-net)
+ollama MODEL="qwen2.5-coder:7b":
+    #!/usr/bin/env bash
+    set -e
+    docker network inspect {{OLLAMA_NETWORK}} >/dev/null 2>&1 || docker network create {{OLLAMA_NETWORK}}
+    docker volume inspect {{OLLAMA_VOLUME}} >/dev/null 2>&1 || docker volume create {{OLLAMA_VOLUME}}
+    if [ -z "$(docker ps -q -f name=^{{OLLAMA_CONTAINER}}$)" ]; then
+        # remove a stopped container with the same name, if any, then start a fresh one
+        docker rm {{OLLAMA_CONTAINER}} >/dev/null 2>&1 || true
+        docker run -d --name {{OLLAMA_CONTAINER}} --network {{OLLAMA_NETWORK}} \
+            -e OLLAMA_HOST=0.0.0.0 \
+            -v {{OLLAMA_VOLUME}}:/root/.ollama \
+            -p {{OLLAMA_PORT}}:{{OLLAMA_PORT}} \
+            {{OLLAMA_IMAGE}}
+    fi
+    # the server (started with `docker run -d`) needs a moment before it accepts
+    # connections; wait until it is ready.
+    echo "Waiting for the Ollama server to be ready..."
+    for _ in $(seq 1 30); do
+        docker exec -e OLLAMA_HOST=127.0.0.1:{{OLLAMA_PORT}} {{OLLAMA_CONTAINER}} ollama list >/dev/null 2>&1 && break
+        sleep 1
+    done
+    echo "Pulling model {{MODEL}}..."
+    docker exec -e OLLAMA_HOST=127.0.0.1:{{OLLAMA_PORT}} -it {{OLLAMA_CONTAINER}} ollama pull {{MODEL}}
+
+# Stop and remove the local Ollama container (keeps the model volume)
+ollama-stop:
+    -docker rm -f {{OLLAMA_CONTAINER}}
 
 # Open a root shell in the running opencode container (useful to install system packages), or run a given command
 exec *COMMAND="bash":
