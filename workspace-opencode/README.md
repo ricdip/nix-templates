@@ -103,6 +103,7 @@ Notes:
 - The trailing `/v1` is required (Ollama's OpenAI-compatible endpoint); no API key is needed.
 - The model name must match `ollama list` exactly (tag included), and it must support tool/function calling to use opencode's tools.
 - If Ollama runs **on the host** instead of a container, start Ollama with `OLLAMA_HOST=0.0.0.0` and set `baseURL` to `http://host.docker.internal:11434/v1`. Note that `just run` does not pass `--add-host`, so for this variant either run the container manually with `--add-host=host.docker.internal:host-gateway` (plus the same `-v` volume mounts as the `run` recipe) or add that flag to the `run` recipe in the `justfile`.
+- If Ollama runs **on another device on the network**, skip `just ollama` and `ai-net` entirely: just set `baseURL` to `http://<ip>:11434/v1` and launch with plain `just run` (the container reaches the LAN through the default bridge). The remote Ollama must listen on `OLLAMA_HOST=0.0.0.0` with port `11434` reachable. Ollama has no authentication, so only do this over a trusted network/VPN; otherwise front it with an authenticating proxy and pass a bearer token via the provider's `apiKey` option.
 - Stop Ollama with `just ollama-stop` (the model volume is kept).
 
 **5. Cleanup**
